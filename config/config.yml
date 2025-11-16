@@ -1,0 +1,82 @@
+# 基本配置（尽量保持最小可用）
+mqtt:
+  enabled: false
+
+detectors:
+  cpu:
+    type: cpu
+
+# 使用 go2rtc 为本地 USB 摄像头创建流
+# 推荐先用视频流验证，再逐步启用音频
+go2rtc:
+  streams:
+    usb_cam:
+      # 通过 FFmpeg 设备读取 /dev/video0（根据设备能力选择分辨率/编码）
+      - ffmpeg:device?video=0&video_size=1280x720#video=h264
+      - "exec:ffmpeg -hide_banner -f alsa -ac 1 -ar 16000 -i hw:1,0 -c:a aac -b:a 64k -rtsp_transport tcp -f rtsp {{output}}"
+      # 如需本机麦克风音频，需容器内 FFmpeg 支持 ALSA，当前未启用以确保稳定
+      # 示例（注释保留）：
+      # - exec:ffmpeg -re -f alsa -c:a pcm_s16le -channels 1 -sample_rate 48000 -i hw:1,0 -c:a aac -ar:a 16000 -ac:a 1 -af adelay=0ms -b:a 64k -rtsp_transport tcp -f rtsp {{output}}
+    usb_cam_audio:
+      # 通过容器内 FFmpeg 从 ASTRA Pro 麦克风采集，并转码为 AAC，供 Frigate 音频角色使用
+      - exec:ffmpeg -re -f alsa -ac 1 -ar 16000 -i hw:1,0 -c:a aac -b:a 64k -rtsp_transport tcp -f rtsp {{output}}
+
+  webrtc:
+    candidates:
+      - stun:8555
+  ffmpeg:
+    bin: /usr/bin/ffmpeg
+
+birdseye:
+  enabled: true
+  mode: motion
+
+record:
+  enabled: true
+  alerts:
+    retain:
+      days: 3
+  detections:
+    retain:
+      days: 3
+snapshots:
+  enabled: true
+  retain:
+    default: 3
+
+objects:
+  track:
+    - person
+
+audio:
+  enabled: true
+
+cameras:
+  usb_cam:
+    enabled: true
+    audio:
+      enabled: true
+    ffmpeg:
+      # 录制包含音频（若源流已是 AAC），否则根据日志调整为 audio-copy 或移除音频
+      output_args:
+        record: preset-record-generic-audio-aac
+      inputs:
+        - path: rtsp://127.0.0.1:8554/usb_cam
+          input_args: preset-rtsp-restream
+          roles:
+            - detect
+            - record
+            - audio
+    live:
+      streams:
+        usb_cam: usb_cam
+    detect:
+      width: 1280
+      height: 720
+      fps: 15
+    motion:
+      threshold: 25
+      contour_area: 20
+detect:
+  enabled: true
+version: 0.16-0
