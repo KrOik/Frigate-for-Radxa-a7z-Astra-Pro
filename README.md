@@ -3,6 +3,7 @@
 本仓库包含在 Radxa A7Z 上部署 Frigate 并采集 USB 摄像头（`/dev/video0`）与 ASTRA Pro 麦克风（`hw:1,0`）的完整示例配置：
 - `docker-compose.yml`：容器编排、设备与端口映射、缓存与时区
 - `config/config.yml`：go2rtc 视频/音频采集、相机输入角色、录制参数
+- 似乎由于usb2.0带宽不够，没办法使用OpenNI_v2.3开启astra pro的红外和深度视频流
 
 ## 硬件与环境
 - 开发板：`Radxa A7Z`
